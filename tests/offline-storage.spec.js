@@ -210,7 +210,7 @@ test("Markdown keeps raw HTML disabled", async ({ page }) => {
 test("app shell, schedule, tasks and notes remain available offline", async ({ context, page }) => {
   await openApp(page); await seed(page); await waitForServiceWorker(page);
   const paths = await page.evaluate(async () => {
-    const cache = await caches.open("worktree-shell-v9");
+    const cache = await caches.open("worktree-shell-v10");
     return (await cache.keys()).map((request) => new URL(request.url).pathname);
   });
   expect(paths).toEqual(expect.arrayContaining(["/schedule.js", "/github-sync.js", "/storage.js", "/index.html", "/app.js"]));
