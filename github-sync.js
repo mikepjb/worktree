@@ -62,9 +62,12 @@
       throw new Error("GitHub returned a truncated repository tree. No data was changed.");
     }
 
-    const previousFiles = new Map((previousSnapshot?.files ?? []).map((file) => [file.path, file]));
+    const previousFiles = new Map([
+      ...(previousSnapshot?.files ?? []),
+      ...(previousSnapshot?.scheduleFile ? [previousSnapshot.scheduleFile] : []),
+    ].map((file) => [file.path, file]));
     const targets = treeResponse.tree.filter((entry) =>
-      entry.type === "blob" && (entry.path.toLowerCase() === "tasks.json" || /\.md$/i.test(entry.path)),
+      entry.type === "blob" && (entry.path === "schedule.json" || /\.md$/i.test(entry.path)),
     );
     const files = await Promise.all(targets.map(async (entry) => {
       const cached = previousFiles.get(entry.path);
@@ -74,23 +77,18 @@
       return { path: entry.path, sha: entry.sha, content: decodeBase64(blob.content) };
     }));
 
-    const taskFile = files.find((file) => file.path.toLowerCase() === "tasks.json");
-    let tasks = [];
-    if (taskFile) {
-      const parsed = JSON.parse(taskFile.content);
-      tasks = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.tasks) ? parsed.tasks : []);
-      if (!Array.isArray(parsed) && !Array.isArray(parsed.tasks)) {
-        throw new Error("tasks.json must contain an array or an object with a tasks array.");
-      }
-    }
+    const scheduleFile = files.find((file) => file.path === "schedule.json");
+    const schedule = scheduleFile ? window.worktreeSchedule.parse(scheduleFile.content) : null;
     return {
       id: repositoryId(settings),
       owner: settings.owner,
       repository: settings.repository,
       branch: settings.branch,
       commit: treeResponse.sha,
-      tasks,
-      files: files.filter((file) => file !== taskFile),
+      schedule,
+      scheduleFile: scheduleFile ?? null,
+      tasks: schedule?.tasks ?? [],
+      files: files.filter((file) => file !== scheduleFile),
     };
   }
 

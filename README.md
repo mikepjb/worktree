@@ -4,56 +4,50 @@
   <img src="./icons/tree-rooted-wide.svg" alt="Worktree tree icon" width="192">
 </p>
 
-_This project aims to make taskwarrior tasks and plain markdown notes available
-in git via mobile._
+Worktree makes Quarter Master schedules and Markdown notes available on mobile,
+including offline. The public PWA reads files from your GitHub repository; your
+notes and schedule can stay private.
 
-It's relatively niche, but I spend 95% of my time with a computer between a
-browser and the terminal. This means all the tools I use tend to be terminal
-based and also are able to store state in a plain text manner.
+## Schedule and tasks
 
-## MVP version
+Keep Quarter Master's `schedule.json` at the repository root. Worktree reads its
+`actions`, `blocks`, and `tasks` arrays instead of the old Taskwarrior `tasks.json`.
 
-1. PWA, public client hosted on github pages that accepts github read-only API
-   key for private repo access which is stored on the client only.
+- **Schedule** is the default screen, with a date picker and two layouts:
+  **Quarter rows** (four quarters per hour, like the TUI) and **Hour cards**
+  (a 2×2 arrangement of quarters per hour). Your layout preference is saved.
+- Both layouts show 04:00–22:00 UTC, matching the current TUI. Daily blocks can
+  cross midnight; dated actions override blocks. The current UTC hour is marked.
+- **Tasks** lists unscheduled tasks from the same file.
+- Search includes actions, blocks, tasks and Markdown notes.
+- **Inbox** is local-only capture, not part of the schedule.
 
-3. Provide a way to view tasks, ordered by +next tag, due date and urgency
+Refresh downloads a complete snapshot before replacing the previous one. After a
+successful refresh, the schedule and notes remain available offline. Existing
+Taskwarrior caches require a refresh to populate the new schedule view.
 
-4. Side bar/hamburger menu to show:
-    - 'Tasks' at the top of the menu to see tasks view
-    - everything else is based on the structure of the git repo i.e like
-      vscode/ide/nerdtree side bar showing folders and markdown files, clicking
-      one changes the main view to show the content of that markdown file.
+This is a read-only viewer: it does not edit or push repository files. Commit and
+push your laptop changes, then use **Sync / Settings → Refresh now** on the phone.
 
 ## Development
 
-Start the local server with:
-
 ```sh
 make dev
-```
-
-Install the pinned test dependencies and Playwright's Chromium build once, then
-run the browser integration tests:
-
-```sh
-make test-setup
+make test-setup # install pinned test tools and Chromium once
 make test
 ```
 
-Use `make test-headed` to watch the tests run in a browser window.
+Use `make test-headed` to watch the browser tests.
 
 ## Deploy to GitHub Pages
 
-The `Deploy to GitHub Pages` workflow runs the browser tests and publishes the
-static app when changes are pushed to `main` (or when manually dispatched).
-Enable Pages once in the repository settings:
+The deployment workflow tests and publishes the static app on pushes to `main`.
+Enable **Settings → Pages → Build and deployment → Source → GitHub Actions**.
 
-1. Open **Settings → Pages**.
-2. Set **Build and deployment → Source** to **GitHub Actions**.
-3. Push to `main`, then open the workflow run to find the deployed URL.
+In the deployed app, open **Sync / Settings** and enter the repository owner,
+name, branch, and (for private repositories) a fine-grained GitHub token with
+**Contents: read-only** access to that repository. The token is stored only in
+this browser's IndexedDB. Do not put it in source, workflows or URLs.
 
-After deployment, open **Sync / Settings** in Worktree and enter the repository
-owner, name, branch, and (for a private repository) a fine-grained GitHub token
-with **Contents: read-only** access to that repository. Worktree validates the
-access and stores the token in the browser's IndexedDB; do not put it in the
-repository, workflow, or URL. The public Pages site contains no token.
+The public Pages site contains no token. Installed-mobile testing remains a
+separate check from the automated Chromium browser suite.
